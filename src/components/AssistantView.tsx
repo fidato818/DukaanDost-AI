@@ -74,6 +74,23 @@ export const AssistantView: React.FC = () => {
     );
   };
 
+  const handleWebSpeechSpeak = async (text: string): Promise<string> => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const synth = window.speechSynthesis;
+      if (synth.speaking) {
+        synth.cancel();
+        return '';
+      }
+      const cleanText = text.replace(/[*#_~`\[\]]/g, '');
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.rate = 0.95;
+      utter.lang = lang === 'urdu' ? 'ur-PK' : lang === 'english' ? 'en-US' : 'en-GB';
+      synth.speak(utter);
+      return '';
+    }
+    return synthesizeAgentSpeech(text);
+  };
+
   return (
     <ChatInterface
       messages={messages}
@@ -83,7 +100,7 @@ export const AssistantView: React.FC = () => {
       onTranscribeAudio={transcribeShopAudio}
       onConfirmAction={handleConfirmAction}
       onCancelAction={handleCancelAction}
-      onSpeakText={synthesizeAgentSpeech}
+      onSpeakText={handleWebSpeechSpeak}
       onLoadSampleInvoice={handleLoadSampleInvoice}
       onClearChat={handleClearChat}
     />

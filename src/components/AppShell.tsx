@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   BarChart3,
   Bot,
+  History,
   LayoutDashboard,
   Menu,
   Moon,
@@ -13,6 +14,7 @@ import {
   Settings,
   ShoppingBag,
   Sun,
+  User,
   Users,
   X,
 } from 'lucide-react';
@@ -34,6 +36,8 @@ import { PurchasesView } from './PurchasesView';
 import { ReportsView } from './ReportsView';
 import { SalesView } from './SalesView';
 import { SettingsView } from './SettingsView';
+import { TransactionHistoryView } from './TransactionHistoryView';
+import { UserProfileView } from './UserProfileView';
 
 interface NavItem {
   id: NavTab;
@@ -48,7 +52,9 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'purchases', group: 'records', icon: Receipt },
   { id: 'inventory', group: 'records', icon: Package },
   { id: 'customers', group: 'records', icon: Users },
+  { id: 'transactions', group: 'records', icon: History },
   { id: 'reports', group: 'system', icon: BarChart3 },
+  { id: 'profile', group: 'system', icon: User },
   { id: 'settings', group: 'system', icon: Settings },
 ];
 
@@ -130,6 +136,10 @@ export const AppShell: React.FC = () => {
         return <CustomersUdhaarView />;
       case 'reports':
         return <ReportsView />;
+      case 'profile':
+        return <UserProfileView />;
+      case 'transactions':
+        return <TransactionHistoryView />;
       case 'settings':
         return <SettingsView />;
     }

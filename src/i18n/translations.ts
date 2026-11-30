@@ -314,6 +314,8 @@ export const TRANSLATIONS: Record<LanguagePreference, TranslationBundle> = {
         inventory: 'Inventory',
         customers: 'Customers & Udhaar',
         reports: 'Reports & Closing',
+        profile: 'User Profile',
+        transactions: 'Transaction History',
         settings: 'Business Settings',
       },
       shortLabels: {
@@ -324,6 +326,8 @@ export const TRANSLATIONS: Record<LanguagePreference, TranslationBundle> = {
         inventory: 'Stock',
         customers: 'Udhaar',
         reports: 'Reports',
+        profile: 'Profile',
+        transactions: 'History',
         settings: 'Settings',
       },
       groupTitles: {
@@ -544,6 +548,8 @@ export const TRANSLATIONS: Record<LanguagePreference, TranslationBundle> = {
         inventory: 'Stock / Maal',
         customers: 'Gahak aur Udhaar',
         reports: 'Reports aur Closing',
+        profile: 'User Profile',
+        transactions: 'Transaction History',
         settings: 'Dukan Settings',
       },
       shortLabels: {
@@ -554,6 +560,8 @@ export const TRANSLATIONS: Record<LanguagePreference, TranslationBundle> = {
         inventory: 'Stock',
         customers: 'Udhaar',
         reports: 'Report',
+        profile: 'Profile',
+        transactions: 'History',
         settings: 'Settings',
       },
       groupTitles: {
@@ -774,6 +782,8 @@ export const TRANSLATIONS: Record<LanguagePreference, TranslationBundle> = {
         inventory: 'اسٹاک / مال',
         customers: 'گاہک اور ادھار',
         reports: 'رپورٹس اور کلوزنگ',
+        profile: 'صارف پروفائل',
+        transactions: 'لین دین کی تاریخ',
         settings: 'دکان کی سیٹنگز',
       },
       shortLabels: {
@@ -784,6 +794,8 @@ export const TRANSLATIONS: Record<LanguagePreference, TranslationBundle> = {
         inventory: 'اسٹاک',
         customers: 'ادھار',
         reports: 'رپورٹ',
+        profile: 'پروفائل',
+        transactions: 'ہسٹری',
         settings: 'سیٹنگز',
       },
       groupTitles: {
