@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Authenticated shopkeeper profile and shop-level configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shopName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "languagePreference": { "type": "string", "enum": ["roman_urdu", "urdu", "english"] },
+        "overdueDaysThreshold": { "type": "number" },
+        "lowStockDefaultThreshold": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "shopName", "ownerName", "city", "phone", "currency", "languagePreference", "overdueDaysThreshold", "lowStockDefaultThreshold", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Inventory item sold in the kiryana store.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "urduName": { "type": "string", "maxLength": 100 },
+        "aliases": { "type": "array" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "unit": { "type": "string", "enum": ["kg", "litre", "pack", "bag", "bottle", "piece", "carton", "dozen"] },
+        "stockQty": { "type": "number" },
+        "reorderLevel": { "type": "number" },
+        "costPricePkr": { "type": "number" },
+        "sellingPricePkr": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "name", "urduName", "aliases", "category", "unit", "stockQty", "reorderLevel", "costPricePkr", "sellingPricePkr", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Shop customer with udhaar (credit) ledger tracking.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 200 },
+        "outstandingBalancePkr": { "type": "number" },
+        "lastTransactionAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "name", "phone", "notes", "outstandingBalancePkr", "lastTransactionAt", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Completed point-of-sale or AI-agent-recorded sale transaction.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "receiptNo": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "items": { "type": "array" },
+        "totalAmountPkr": { "type": "number" },
+        "estimatedProfitPkr": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "udhaar", "easypaisa_jazzcash", "split"] },
+        "paidAmountPkr": { "type": "number" },
+        "creditAmountPkr": { "type": "number" },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 80 },
+        "source": { "type": "string", "enum": ["agent_voice", "agent_text", "manual"] },
+        "notes": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "idempotencyKey", "receiptNo", "items", "totalAmountPkr", "estimatedProfitPkr", "paymentMethod", "paidAmountPkr", "creditAmountPkr", "customerId", "customerName", "source", "notes", "createdAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Supplier purchase or draft purchase order recorded from invoice scan or replenishment.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "items": { "type": "array" },
+        "totalAmountPkr": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["paid", "credit", "partial"] },
+        "status": { "type": "string", "enum": ["confirmed", "draft_po"] },
+        "source": { "type": "string", "enum": ["invoice_scan", "agent_text", "manual", "replenishment_po"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "idempotencyKey", "supplierName", "invoiceNumber", "items", "totalAmountPkr", "paymentStatus", "status", "source", "notes", "createdAt", "updatedAt"]
+    },
+    "UdhaarLedgerEntry": {
+      "title": "UdhaarLedgerEntry",
+      "description": "Immutable customer credit or repayment entry.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "type": { "type": "string", "enum": ["credit_given", "repayment_received"] },
+        "amountPkr": { "type": "number" },
+        "balanceAfterPkr": { "type": "number" },
+        "relatedSaleId": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 200 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "idempotencyKey", "customerId", "customerName", "type", "amountPkr", "balanceAfterPkr", "relatedSaleId", "note", "dueDate", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable log of AI agent tool executions and manual mutations.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "toolName": { "type": "string", "maxLength": 60 },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["success", "rejected", "pending_confirmation"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "actorUid", "action", "toolName", "entityType", "entityId", "summary", "status", "createdAt"]
+    },
+    "DailyClosing": {
+      "title": "DailyClosing",
+      "description": "End-of-day business reconciliation snapshot generated by the Daily Closing Agent.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "totalSalesPkr": { "type": "number" },
+        "cashSalesPkr": { "type": "number" },
+        "udhaarSalesPkr": { "type": "number" },
+        "repaymentsCollectedPkr": { "type": "number" },
+        "totalPurchasesPkr": { "type": "number" },
+        "estimatedGrossProfitPkr": { "type": "number" },
+        "outstandingUdhaarTotalPkr": { "type": "number" },
+        "lowStockCount": { "type": "number" },
+        "summaryText": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "dateKey", "totalSalesPkr", "cashSalesPkr", "udhaarSalesPkr", "repaymentsCollectedPkr", "totalPurchasesPkr", "estimatedGrossProfitPkr", "outstandingUdhaarTotalPkr", "lowStockCount", "summaryText", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Shop profile and preferences owned by the authenticated user (shopId == uid)."
+    },
+    "/shops/{shopId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Inventory catalog items belonging to the shop."
+    },
+    "/shops/{shopId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer profiles and udhaar balances belonging to the shop."
+    },
+    "/shops/{shopId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Sales transactions recorded for the shop."
+    },
+    "/shops/{shopId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Supplier purchases and draft purchase orders belonging to the shop."
+    },
+    "/shops/{shopId}/udhaarLedger/{entryId}": {
+      "schema": { "$ref": "#/entities/UdhaarLedgerEntry" },
+      "description": "Customer credit and repayment ledger entries."
+    },
+    "/shops/{shopId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit trail of agent and user mutations."
+    },
+    "/shops/{shopId}/dailyClosings/{closingId}": {
+      "schema": { "$ref": "#/entities/DailyClosing" },
+      "description": "End-of-day closing reconciliation reports."
+    }
+  }
+}

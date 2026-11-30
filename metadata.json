@@ -1,0 +1,6 @@
+{
+  "name": "DukaanSathi AI",
+  "description": "Voice-first multimodal AI business operations agent for Pakistani kiryana stores — sales, inventory, udhaar ledger, invoice OCR, and daily closing in Urdu, Roman Urdu, and English.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
