@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { LogOut, Save } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
 import { auth } from '../lib/firebase';
 import { updateShopProfile } from '../services/firestoreService';
 import { useAppSelector } from '../store';
@@ -9,6 +10,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 
 export const SettingsView: React.FC = () => {
   const { uid, userEmail, profile } = useAppSelector((s) => s.auth);
+  const { setLang } = useLanguage();
 
   const [shopName, setShopName] = useState(profile?.shopName || '');
   const [ownerName, setOwnerName] = useState(profile?.ownerName || '');
@@ -52,6 +54,7 @@ export const SettingsView: React.FC = () => {
         overdueDaysThreshold: Math.max(1, Math.min(365, Number(overdueDaysThreshold) || 14)),
         lowStockDefaultThreshold: Math.max(1, Math.min(1000, Number(lowStockDefaultThreshold) || 10)),
       });
+      setLang(languagePreference);
       setSavedMsg('Business settings updated in Cloud Firestore.');
     } finally {
       setSaving(false);

@@ -62,10 +62,23 @@ const createWelcomeMessage = (
   };
 };
 
+function getStoredLanguagePreference(): 'roman_urdu' | 'urdu' | 'english' {
+  if (typeof window === 'undefined') return 'roman_urdu';
+  try {
+    const saved = window.localStorage.getItem('dukaandost_language');
+    if (saved === 'urdu' || saved === 'roman_urdu' || saved === 'english') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage read failure
+  }
+  return 'roman_urdu';
+}
+
 const initialState: AgentState = {
   shopId: null,
   sessionId: generateSessionId(),
-  messages: [createWelcomeMessage()],
+  messages: [createWelcomeMessage(undefined, getStoredLanguagePreference())],
   busy: false,
   committingActionId: null,
   lastRoutedIntent: null,
@@ -107,6 +120,8 @@ export const dispatchAgentInteraction = createAsyncThunk<
       };
     });
 
+  const activeLanguage = getStoredLanguagePreference() || profile.languagePreference;
+
   try {
     return await sendAgentChatRequest({
       message: payload.text,
@@ -114,7 +129,10 @@ export const dispatchAgentInteraction = createAsyncThunk<
       imageMimeType: payload.imageMimeType,
       history,
       shopContext: {
-        profile,
+        profile: {
+          ...profile,
+          languagePreference: activeLanguage,
+        },
         products: state.inventory.products,
         customers: state.transactions.customers,
         recentSales: state.transactions.sales.slice(0, 60),
@@ -215,7 +233,7 @@ const agentSlice = createSlice({
         if (!nextShopId || nextShopId !== state.shopId) {
           state.shopId = nextShopId;
           state.sessionId = generateSessionId();
-          state.messages = [createWelcomeMessage()];
+          state.messages = [createWelcomeMessage(undefined, getStoredLanguagePreference())];
           state.busy = false;
           state.committingActionId = null;
           state.lastRoutedIntent = null;
@@ -228,16 +246,17 @@ const agentSlice = createSlice({
           state.messages.length === 1 &&
           state.messages[0].id === 'welcome_msg'
         ) {
-          state.messages[0] = createWelcomeMessage(
-            action.payload.shopName,
-            action.payload.languagePreference
-          );
+          const uiLang =
+            typeof window !== 'undefined' && window.localStorage.getItem('dukaandost_language')
+              ? getStoredLanguagePreference()
+              : action.payload.languagePreference;
+          state.messages[0] = createWelcomeMessage(action.payload.shopName, uiLang);
         }
       })
       .addCase(clearAuthState, (state) => {
         state.shopId = null;
         state.sessionId = generateSessionId();
-        state.messages = [createWelcomeMessage()];
+        state.messages = [createWelcomeMessage(undefined, getStoredLanguagePreference())];
         state.busy = false;
         state.committingActionId = null;
         state.lastRoutedIntent = null;

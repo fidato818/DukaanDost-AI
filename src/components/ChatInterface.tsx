@@ -13,6 +13,8 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
+import { TRANSLATIONS } from '../i18n/translations';
 import type { AgentMessage } from '../store/slices/agentSlice';
 import type { PendingAgentAction } from '../types/domain';
 
@@ -37,18 +39,10 @@ export interface ChatInterfaceProps {
   onClearChat?: () => void;
 }
 
-const DEFAULT_QUICK_PROMPTS = [
-  'Aj 5 kilo cheeni sale hui hai, stock update karo.',
-  'Ali ne 2,000 rupay udhaar wapas kiye.',
-  'Kaun si items khatam hone wali hain?',
-  'Mujhe aj ki total sales aur profit batao.',
-  'Aj ki dukan close karo aur daily summary banao.',
-];
-
 export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   messages,
   busy,
-  quickPrompts = DEFAULT_QUICK_PROMPTS,
+  quickPrompts,
   committingActionId = null,
   onSendMessage,
   onTranscribeAudio,
@@ -58,6 +52,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   onLoadSampleInvoice,
   onClearChat,
 }) => {
+  const { lang, dir } = useLanguage();
+  const t = TRANSLATIONS[lang];
+  const resolvedQuickPrompts = quickPrompts ?? t.chat.quickPrompts;
+
   const [inputText, setInputText] = useState('');
   const [attachedImage, setAttachedImage] = useState<AttachedImage | null>(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -218,12 +216,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   return (
     <div className="flex h-[calc(100vh-8.5rem)] md:h-[calc(100vh-5.5rem)] flex-col rounded-2xl border border-slate-200 bg-white overflow-hidden">
       {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 bg-slate-50/70">
+      <div
+        dir={dir}
+        className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 bg-slate-50/70"
+      >
         <div>
-          <h2 className="text-base font-semibold text-slate-900">DukaanDost AI Assistant</h2>
-          <p className="text-xs text-slate-500">
-            Urdu · Roman Urdu · English · Voice &amp; Invoice Camera
-          </p>
+          <h2 className="text-base font-semibold text-slate-900">{t.chat.title}</h2>
+          <p className="text-xs text-slate-500">{t.chat.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -235,7 +234,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                 : 'border-slate-200 bg-white text-slate-600'
             }`}
           >
-            Voice Auto-Send: {autoSendVoice ? 'On' : 'Off'}
+            {t.chat.voiceAutoSend}: {autoSendVoice ? t.chat.on : t.chat.off}
           </button>
           {onLoadSampleInvoice && (
             <button
@@ -244,7 +243,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
             >
               <FileText className="h-3.5 w-3.5 text-emerald-800" />
-              Try Sample Invoice
+              {t.chat.trySampleInvoice}
             </button>
           )}
           {onClearChat && messages.length > 1 && (
@@ -255,7 +254,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              New Chat
+              {t.chat.newChat}
             </button>
           )}
         </div>
@@ -264,6 +263,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       {/* Scrollable Messages List */}
       <div
         role="log"
+        dir={dir}
         aria-live="polite"
         aria-label="Agent conversation messages"
         className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 space-y-5"
@@ -305,7 +305,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                       className="inline-flex items-center gap-1.5 font-medium text-emerald-800 hover:text-emerald-950 cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
-                      {speakingMsgId === msg.id ? 'Stop Audio' : 'Listen (Sunain)'}
+                      {speakingMsgId === msg.id ? t.chat.stopAudio : t.chat.listenReply}
                     </button>
                   )}
                   {msg.routedDomains && msg.routedDomains.length > 0 && (
@@ -323,7 +323,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
             {/* Real Backend Tool Execution Trace */}
             {msg.toolTrace && msg.toolTrace.length > 0 && (
-              <div className="mt-2 max-w-2xl w-full space-y-1.5">
+              <div dir="ltr" className="mt-2 max-w-2xl w-full space-y-1.5">
                 {msg.toolTrace.map((trace) => (
                   <div
                     key={trace.id}
@@ -461,22 +461,22 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           {committingActionId === action.id
-                            ? 'Saving to Database...'
-                            : 'Confirm & Update Database'}
+                            ? t.chat.savingDb
+                            : t.chat.confirmSave}
                         </button>
                         <button
                           type="button"
                           onClick={() => onCancelAction(msg.id, action.id)}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer min-h-[40px]"
                         >
-                          Cancel
+                          {t.chat.cancel}
                         </button>
                       </div>
                     )}
 
                     {action.status === 'cancelled' && (
                       <p className="mt-2.5 text-xs text-slate-500">
-                        Cancelled by shopkeeper. No changes written to database.
+                        {t.chat.cancelledNote}
                       </p>
                     )}
                   </div>
@@ -510,7 +510,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                     />
                   ))}
                 </span>
-                <span>DukaanDost Agent is checking live shop records and planning tools...</span>
+                <span>{t.chat.busyThinking}</span>
               </div>
             </motion.div>
           )}
@@ -519,9 +519,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       </div>
 
       {/* Bottom Input Bar: Quick Prompts + Image Preview + Voice & Text Form */}
-      <div className="border-t border-slate-200 bg-slate-50/70 px-4 py-3 sm:px-5 space-y-2.5">
+      <div dir={dir} className="border-t border-slate-200 bg-slate-50/70 px-4 py-3 sm:px-5 space-y-2.5">
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          {quickPrompts.map((p) => (
+          {resolvedQuickPrompts.map((p) => (
             <button
               key={p}
               type="button"
@@ -611,13 +611,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             {isRecording ? (
               <>
                 <Square className="h-4 w-4" />
-                <span>Stop</span>
+                <span>{t.chat.stop}</span>
               </>
             ) : (
               <>
                 <Mic className="h-4 w-4 text-emerald-800" />
                 <span className="hidden sm:inline">
-                  {transcribing ? 'Transcribing...' : 'Speak'}
+                  {transcribing ? t.chat.transcribing : t.chat.speak}
                 </span>
               </>
             )}
@@ -625,15 +625,16 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
           <input
             type="text"
+            dir={dir}
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             aria-label="Message DukaanDost AI Assistant"
             placeholder={
               isRecording
-                ? 'Listening... tap Stop when finished'
+                ? t.chat.placeholderListening
                 : transcribing
-                ? 'Transcribing voice...'
-                : 'Bol kar ya likh kar batayein (e.g. "Aj 5 kilo cheeni sale hui")...'
+                ? t.chat.placeholderTranscribing
+                : t.chat.placeholderIdle
             }
             className="h-11 flex-1 min-w-0 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none"
           />
@@ -644,7 +645,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-sm font-medium text-white hover:bg-emerald-900 disabled:opacity-50 transition-colors cursor-pointer"
           >
             <Send className="h-4 w-4" />
-            <span className="hidden sm:inline">Send</span>
+            <span className="hidden sm:inline">{t.chat.send}</span>
           </button>
         </form>
       </div>

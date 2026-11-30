@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../hooks/useLanguage';
 import {
   synthesizeAgentSpeech,
   transcribeShopAudio,
@@ -15,6 +16,7 @@ import { ChatInterface, type AttachedImage } from './ChatInterface';
 
 export const AssistantView: React.FC = () => {
   const dispatch = useAppDispatch();
+  const { lang } = useLanguage();
   const profile = useAppSelector((s) => s.auth.profile);
   const { messages, busy, committingActionId } = useAppSelector((s) => s.agent);
 
@@ -67,7 +69,7 @@ export const AssistantView: React.FC = () => {
     dispatch(
       clearConversationHistory({
         shopName: profile?.shopName,
-        languagePreference: profile?.languagePreference,
+        languagePreference: lang,
       })
     );
   };

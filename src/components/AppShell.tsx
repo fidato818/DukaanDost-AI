@@ -5,22 +5,30 @@ import {
   Bot,
   LayoutDashboard,
   Menu,
+  Moon,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
   Receipt,
   Settings,
   ShoppingBag,
+  Sun,
   Users,
   X,
 } from 'lucide-react';
-import { getPakistanDateKey } from '../services/firestoreService';
+import { useLanguage } from '../hooks/useLanguage';
+import { useTheme } from '../hooks/useTheme';
+import { TRANSLATIONS } from '../i18n/translations';
+import { getPakistanDateKey, updateShopProfile } from '../services/firestoreService';
 import { useAppDispatch, useAppSelector } from '../store';
+import { clearConversationHistory } from '../store/slices/agentSlice';
 import { setActiveTab, type NavTab } from '../store/shopSlice';
+import type { LanguagePreference } from '../types/domain';
 import { AssistantView } from './AssistantView';
 import { CustomersUdhaarView } from './CustomersUdhaarView';
 import { DashboardView } from './DashboardView';
 import { InventoryView } from './InventoryView';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { OfflineBanner, PWAInstallButton } from './PWAInstallButton';
 import { PurchasesView } from './PurchasesView';
 import { ReportsView } from './ReportsView';
@@ -29,31 +37,50 @@ import { SettingsView } from './SettingsView';
 
 interface NavItem {
   id: NavTab;
-  label: string;
-  shortLabel: string;
   group: 'operations' | 'records' | 'system';
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'assistant', label: 'AI Assistant', shortLabel: 'Assistant', group: 'operations', icon: Bot },
-  { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', group: 'operations', icon: LayoutDashboard },
-  { id: 'sales', label: 'Sales & POS', shortLabel: 'Sales', group: 'operations', icon: ShoppingBag },
-  { id: 'purchases', label: 'Purchases & POs', shortLabel: 'Purchases', group: 'records', icon: Receipt },
-  { id: 'inventory', label: 'Inventory', shortLabel: 'Stock', group: 'records', icon: Package },
-  { id: 'customers', label: 'Customers & Udhaar', shortLabel: 'Udhaar', group: 'records', icon: Users },
-  { id: 'reports', label: 'Reports & Closing', shortLabel: 'Reports', group: 'system', icon: BarChart3 },
-  { id: 'settings', label: 'Business Settings', shortLabel: 'Settings', group: 'system', icon: Settings },
+  { id: 'assistant', group: 'operations', icon: Bot },
+  { id: 'dashboard', group: 'operations', icon: LayoutDashboard },
+  { id: 'sales', group: 'operations', icon: ShoppingBag },
+  { id: 'purchases', group: 'records', icon: Receipt },
+  { id: 'inventory', group: 'records', icon: Package },
+  { id: 'customers', group: 'records', icon: Users },
+  { id: 'reports', group: 'system', icon: BarChart3 },
+  { id: 'settings', group: 'system', icon: Settings },
 ];
 
 export const AppShell: React.FC = () => {
   const dispatch = useAppDispatch();
   const activeTab = useAppSelector((s) => s.shop.activeTab);
-  const { profile, dataLoading } = useAppSelector((s) => s.auth);
+  const { uid, emailVerified, profile, dataLoading } = useAppSelector((s) => s.auth);
+  const agentMessages = useAppSelector((s) => s.agent.messages);
   const products = useAppSelector((s) => s.inventory.products);
   const purchases = useAppSelector((s) => s.transactions.purchases);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
+  const { lang, setLang, dir } = useLanguage();
+  const t = TRANSLATIONS[lang];
+
+  const handleWorkspaceLanguageChange = (next: LanguagePreference) => {
+    setLang(next);
+    if (agentMessages.length === 1 && agentMessages[0].id === 'welcome_msg') {
+      dispatch(
+        clearConversationHistory({
+          shopName: profile?.shopName,
+          languagePreference: next,
+        })
+      );
+    }
+    if (uid && emailVerified) {
+      updateShopProfile(uid, { languagePreference: next }).catch((err) => {
+        console.error('Failed to persist language preference:', err);
+      });
+    }
+  };
 
   const lowStockCount = products.filter((p) => p.stockQty <= p.reorderLevel).length;
   const draftPoCount = purchases.filter((p) => p.status === 'draft_po').length;
@@ -84,7 +111,7 @@ export const AppShell: React.FC = () => {
     if (dataLoading && !profile) {
       return (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
-          Loading your DukaanDost shop workspace...
+          {t.shell.loadingWorkspace}
         </div>
       );
     }
@@ -112,19 +139,19 @@ export const AppShell: React.FC = () => {
   const currentNav = NAV_ITEMS.find((n) => n.id === activeTab);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#fafafb] dark:bg-[#121316] text-[#17191c] dark:text-[#f5f5f6] transition-colors duration-300 flex flex-col md:flex-row">
       {/* Desktop / Tablet Navigation Sidebar */}
       <aside
         aria-label="Workspace navigation"
-        className={`hidden md:flex md:flex-col md:fixed md:inset-y-0 border-r border-slate-200 bg-white transition-[width] duration-200 ${
+        className={`hidden md:flex md:flex-col md:fixed md:inset-y-0 border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#191b1f] transition-[width,background-color] duration-200 ${
           sidebarCollapsed ? 'md:w-20' : 'md:w-64'
         }`}
       >
-        <div className="flex h-14 items-center justify-between gap-2 border-b border-slate-200 px-4">
+        <div className="flex h-14 items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 px-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <img src="/icon.svg" alt="DukaanDost AI" className="h-8 w-8 rounded-lg shrink-0" />
             {!sidebarCollapsed && (
-              <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap truncate">
+              <span className="text-base font-bold tracking-tight text-slate-900 dark:text-[#f5f5f6] whitespace-nowrap truncate">
                 DukaanDost AI
               </span>
             )}
@@ -147,12 +174,7 @@ export const AppShell: React.FC = () => {
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
           {(['operations', 'records', 'system'] as const).map((group) => {
             const groupItems = NAV_ITEMS.filter((item) => item.group === group);
-            const groupTitle =
-              group === 'operations'
-                ? 'Daily Operations'
-                : group === 'records'
-                ? 'Stock & Khata'
-                : 'Analytics & Shop';
+            const groupTitle = t.shell.groupTitles[group];
             return (
               <div key={group} className="space-y-1">
                 {!sidebarCollapsed && (
@@ -164,12 +186,13 @@ export const AppShell: React.FC = () => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;
                   const quietCount = getQuietCount(item.id);
+                  const navLabel = t.shell.navLabels[item.id];
                   return (
                     <button
                       key={item.id}
                       type="button"
                       aria-current={active ? 'page' : undefined}
-                      title={sidebarCollapsed ? item.label : undefined}
+                      title={sidebarCollapsed ? navLabel : undefined}
                       onClick={() => selectTab(item.id)}
                       className={`relative w-full flex items-center ${
                         sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'
@@ -192,7 +215,7 @@ export const AppShell: React.FC = () => {
                             active ? 'text-emerald-800' : 'text-slate-400'
                           }`}
                         />
-                        {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                        {!sidebarCollapsed && <span className="truncate">{navLabel}</span>}
                       </span>
                       {!sidebarCollapsed && quietCount && (
                         <span className="relative z-10 text-xs font-medium text-amber-700 tabular-nums shrink-0">
@@ -239,7 +262,7 @@ export const AppShell: React.FC = () => {
         <OfflineBanner />
 
         {/* Compact Top Header */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b border-slate-200 bg-white/95 backdrop-blur-sm px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#191b1f]/95 backdrop-blur-sm px-4 sm:px-6 transition-colors duration-300">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src="/icon.svg"
@@ -247,34 +270,50 @@ export const AppShell: React.FC = () => {
               className="h-7 w-7 rounded-lg md:hidden shrink-0"
             />
             <div className="flex items-center gap-2 min-w-0 text-sm">
-              <span className="hidden sm:inline text-slate-400 truncate max-w-[180px]">
+              <span className="hidden sm:inline text-slate-400 dark:text-[#9aa0ab] truncate max-w-[180px]">
                 {profile?.shopName || 'DukaanDost'}
               </span>
-              <span className="hidden sm:inline text-slate-300" aria-hidden="true">
+              <span className="hidden sm:inline text-slate-300 dark:text-white/20" aria-hidden="true">
                 /
               </span>
-              <h2 className="font-semibold text-slate-900 truncate">
-                {currentNav?.label}
+              <h2 className="font-semibold text-slate-900 dark:text-[#f5f5f6] truncate">
+                {currentNav ? t.shell.navLabels[currentNav.id] : ''}
               </h2>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="hidden sm:inline-flex">
+              <LanguageSwitcher
+                lang={lang}
+                onChange={handleWorkspaceLanguageChange}
+                layoutPrefix="shell-lang"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#121316] text-slate-700 dark:text-[#f5f5f6] hover:bg-slate-100 dark:hover:bg-[#24272d] transition-colors cursor-pointer"
+            >
+              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            </button>
             <PWAInstallButton />
             {activeTab !== 'assistant' && (
               <button
                 type="button"
                 onClick={() => selectTab('assistant')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#17191c] dark:bg-[#f5f5f6] px-4 py-2 text-xs font-medium text-white dark:text-[#17191c] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Bot className="h-3.5 w-3.5" />
-                Ask AI Agent
+                {t.shell.askAgent}
               </button>
             )}
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 pb-24 md:pb-6 max-w-7xl w-full mx-auto">
+        <main dir={dir} className="flex-1 p-4 sm:p-6 pb-24 md:pb-6 max-w-7xl w-full mx-auto">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -309,7 +348,9 @@ export const AppShell: React.FC = () => {
               }`}
             >
               <Icon className="h-5 w-5" />
-              <span className="mt-0.5 truncate max-w-full px-1">{item.shortLabel}</span>
+              <span className="mt-0.5 truncate max-w-full px-1">
+                {t.shell.shortLabels[item.id]}
+              </span>
             </button>
           );
         })}
@@ -347,20 +388,29 @@ export const AppShell: React.FC = () => {
               onClick={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
-              aria-label="All Shop Screens"
-              className="w-full rounded-t-3xl bg-white p-5 space-y-3 shadow-xl"
+              aria-label={t.shell.allScreens}
+              className="w-full rounded-t-3xl bg-white dark:bg-[#191b1f] p-5 space-y-3 shadow-xl"
             >
-              <div className="mx-auto h-1.5 w-10 rounded-full bg-slate-200" />
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <span className="text-sm font-semibold text-slate-900">All Shop Screens</span>
-                <button
-                  type="button"
-                  onClick={() => setMobileMoreOpen(false)}
-                  aria-label="Close menu"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+              <div className="mx-auto h-1.5 w-10 rounded-full bg-slate-200 dark:bg-white/15" />
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-white/10">
+                <span className="text-sm font-semibold text-slate-900 dark:text-[#f5f5f6]">
+                  {t.shell.allScreens}
+                </span>
+                <div className="flex items-center gap-2">
+                  <LanguageSwitcher
+                    lang={lang}
+                    onChange={handleWorkspaceLanguageChange}
+                    layoutPrefix="mobile-shell-lang"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setMobileMoreOpen(false)}
+                    aria-label="Close menu"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {NAV_ITEMS.map((item) => {
@@ -375,11 +425,11 @@ export const AppShell: React.FC = () => {
                       className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-xs font-medium cursor-pointer min-h-[44px] transition-colors ${
                         active
                           ? 'border-emerald-700 bg-emerald-50 text-emerald-900 font-semibold'
-                          : 'border-slate-200 bg-white text-slate-700'
+                          : 'border-slate-200 dark:border-white/12 bg-white dark:bg-[#121316] text-slate-700 dark:text-[#e5e5e7]'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{t.shell.navLabels[item.id]}</span>
                     </button>
                   );
                 })}

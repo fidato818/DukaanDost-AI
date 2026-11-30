@@ -81,7 +81,12 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       dispatch(setTransactionsLoading(true));
       try {
         let onboardingMeta:
-          | { shopName?: string; ownerName?: string; city?: string }
+          | {
+              shopName?: string;
+              ownerName?: string;
+              city?: string;
+              languagePreference?: ShopProfile['languagePreference'];
+            }
           | undefined;
         try {
           const raw = localStorage.getItem(`dukaandost_onboarding_${user.uid}`);
@@ -90,7 +95,15 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               shopName?: string;
               ownerName?: string;
               city?: string;
+              languagePreference?: ShopProfile['languagePreference'];
             };
+          }
+          const uiLang = localStorage.getItem('dukaandost_language');
+          if (
+            !onboardingMeta?.languagePreference &&
+            (uiLang === 'urdu' || uiLang === 'roman_urdu' || uiLang === 'english')
+          ) {
+            onboardingMeta = { ...onboardingMeta, languagePreference: uiLang };
           }
         } catch {
           // Ignore malformed local onboarding cache

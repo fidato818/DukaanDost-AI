@@ -59,6 +59,7 @@ export interface ShopOnboardingMeta {
   shopName?: string;
   ownerName?: string;
   city?: string;
+  languagePreference?: ShopProfile['languagePreference'];
 }
 
 export async function initializeShopAndSeedIfEmpty(
@@ -83,6 +84,12 @@ export async function initializeShopAndSeedIfEmpty(
       shopMeta?.shopName?.trim() || `${resolvedOwner.slice(0, 40)} Kiryana Store`
     ).slice(0, 80);
     const resolvedCity = (shopMeta?.city?.trim() || 'Lahore').slice(0, 50);
+    const resolvedLang =
+      shopMeta?.languagePreference === 'urdu' ||
+      shopMeta?.languagePreference === 'english' ||
+      shopMeta?.languagePreference === 'roman_urdu'
+        ? shopMeta.languagePreference
+        : ('roman_urdu' as const);
 
     const defaultProfile = {
       ownerId: uid,
@@ -91,7 +98,7 @@ export async function initializeShopAndSeedIfEmpty(
       city: resolvedCity,
       phone: '0300-0000000',
       currency: 'PKR' as const,
-      languagePreference: 'roman_urdu' as const,
+      languagePreference: resolvedLang,
       overdueDaysThreshold: 14,
       lowStockDefaultThreshold: 10,
       createdAt: serverTimestamp(),
