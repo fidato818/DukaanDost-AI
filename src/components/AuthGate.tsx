@@ -18,9 +18,7 @@ import {
   ArrowRight,
   ArrowUp,
   AtSign,
-  Bot,
   CheckCircle2,
-  Cpu,
   Eye,
   EyeOff,
   Info,
@@ -28,8 +26,8 @@ import {
   Menu,
   Moon,
   RefreshCw,
+  Sparkles,
   Sun,
-  Terminal,
   X,
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
@@ -40,6 +38,7 @@ import { initializeShopAndSeedIfEmpty } from '../services/firestoreService';
 import { useAppDispatch, useAppSelector } from '../store';
 import { setAuthUser, setDataLoading } from '../store/slices/authSlice';
 import type { LanguagePreference } from '../types/domain';
+import { AgentShowcaseSection } from './AgentShowcaseSection';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -126,7 +125,6 @@ export const AuthGate: React.FC = () => {
   const [shopName, setShopName] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [city, setCity] = useState('Lahore');
-  const [activeAgentTab, setActiveAgentTab] = useState<'sales' | 'inventory' | 'udhaar' | 'ocr'>('sales');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -568,17 +566,24 @@ export const AuthGate: React.FC = () => {
         {/* SECTION 1: Hero Headline + Floating Product Artifact Collage */}
         <section
           id="hero-collage"
-          className="mx-auto max-w-[1200px] px-5 pt-12 pb-20 sm:px-8 lg:pt-20 lg:pb-28"
+          className="relative overflow-hidden mx-auto max-w-[1200px] px-5 pt-12 pb-20 sm:px-8 lg:pt-20 lg:pb-28"
         >
+          {/* Subtle Ambient Neural Gradient Glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 h-[340px] w-[680px] rounded-full bg-gradient-to-r from-emerald-500/10 via-amber-400/8 to-sky-500/10 blur-[90px] animate-neural-pulse"
+          />
+
           {/* Centered Editorial Serif Hero */}
-          <div className="mx-auto max-w-3xl text-center">
+          <div className="relative z-10 mx-auto max-w-3xl text-center">
             <motion.p
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35 }}
-              className="text-[14px] font-normal text-[#979799] dark:text-[#9aa0ab]"
+              className="inline-flex items-center justify-center gap-2 text-[14px] font-normal text-[#777b86] dark:text-[#9aa0ab]"
             >
-              {t.hero.eyebrow}
+              <Sparkles className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+              <span>{t.hero.eyebrow}</span>
             </motion.p>
 
             <motion.h1
@@ -959,177 +964,12 @@ export const AuthGate: React.FC = () => {
           </div>
         </section>
 
-        {/* NEW FUTURISTIC SECTION: AI Agents Command Center & Live Workflow Dashboard */}
-        <section
-          id="ai-agents-dashboard"
-          className="relative bg-[#0d0e11] text-[#f5f5f6] py-24 overflow-hidden transition-colors duration-300 border-y border-white/10"
-        >
-          {/* Background glowing orbs */}
-          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-emerald-500/10 blur-[120px] pointer-events-none rounded-full" />
-          <div className="absolute bottom-10 right-10 w-[400px] h-[400px] bg-amber-500/10 blur-[100px] pointer-events-none rounded-full" />
-
-          <div className="mx-auto max-w-[1200px] px-5 sm:px-8 relative z-10">
-            <div className="mx-auto max-w-3xl text-center">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-mono text-emerald-400 mb-4 shadow-inner">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                AUTONOMOUS MULTI-AGENT SWARM ACTIVE
-              </div>
-              <h2 className="font-editorial text-3xl sm:text-5xl font-normal tracking-tight text-white">
-                Meet Your Specialized <em className="italic text-emerald-400">AI Retail Agents</em>
-              </h2>
-              <p className="mt-4 text-base sm:text-lg text-slate-400 leading-relaxed">
-                Watch how DukaanDost AI agents collaborate in real time to process voice orders, audit udhaar khata, scan wholesale invoices, and forecast stockouts autonomously.
-              </p>
-            </div>
-
-            {/* Interactive Agent Control Center */}
-            <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Agent Selector List (Left 5 Cols) */}
-              <div className="lg:col-span-5 space-y-3">
-                {[
-                  {
-                    id: 'sales',
-                    icon: '🛍️',
-                    name: 'Sales & POS Agent',
-                    role: 'Voice & text intent router for cash, udhaar & split receipts',
-                    status: 'Active · Listening',
-                    load: '99.9% uptime',
-                  },
-                  {
-                    id: 'inventory',
-                    icon: '📦',
-                    name: 'Stock & Velocity Agent',
-                    role: 'Calculates 30-day sales velocity & drafts replenishment POs',
-                    status: 'Autonomous Monitoring',
-                    load: '42 items tracked',
-                  },
-                  {
-                    id: 'udhaar',
-                    icon: '📒',
-                    name: 'Udhaar Khata Agent',
-                    role: 'Tracks customer credit balances & repayment wapsi',
-                    status: 'Synced with Ledger',
-                    load: 'Zero discrepancy',
-                  },
-                  {
-                    id: 'ocr',
-                    icon: '👁️',
-                    name: 'Invoice OCR Vision Agent',
-                    role: 'Extracts line items, quantities & wholesale cost from bills',
-                    status: 'Ready for Vision',
-                    load: 'Sub-second parse',
-                  },
-                ].map((agent) => {
-                  const isSelected = activeAgentTab === agent.id;
-                  return (
-                    <motion.button
-                      key={agent.id}
-                      type="button"
-                      onClick={() => setActiveAgentTab(agent.id as any)}
-                      whileHover={{ scale: 1.01 }}
-                      whileTap={{ scale: 0.99 }}
-                      className={`w-full text-left rounded-2xl p-4 sm:p-5 border transition-all cursor-pointer flex items-start gap-4 ${
-                        isSelected
-                          ? 'bg-gradient-to-r from-emerald-950/80 to-[#191b1f] border-emerald-500/50 shadow-lg shadow-emerald-500/10'
-                          : 'bg-[#15171b]/80 border-white/10 hover:border-white/20 text-slate-300'
-                      }`}
-                    >
-                      <span className="text-2xl p-2 rounded-xl bg-white/5 border border-white/10 shrink-0">
-                        {agent.icon}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-semibold text-white text-sm sm:text-base">
-                            {agent.name}
-                          </h3>
-                          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
-                            {agent.status}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-                          {agent.role}
-                        </p>
-                        <div className="mt-3 flex items-center justify-between text-[11px] font-mono text-slate-500 border-t border-white/5 pt-2">
-                          <span>Status: {agent.load}</span>
-                          <span className="text-emerald-400">View Telemetry →</span>
-                        </div>
-                      </div>
-                    </motion.button>
-                  );
-                })}
-              </div>
-
-              {/* Agent Live Telemetry & Execution Trace (Right 7 Cols) */}
-              <div className="lg:col-span-7 rounded-[24px] bg-[#15171b] border border-white/10 p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl">
-                <div className="absolute top-0 right-0 p-4 font-mono text-[10px] text-slate-500 uppercase tracking-widest">
-                  Secure Cloud Firestore · PKT Node
-                </div>
-
-                <div className="flex items-center gap-3 pb-4 border-b border-white/10">
-                  <div className="h-3 w-3 rounded-full bg-emerald-400 animate-pulse" />
-                  <h3 className="font-mono text-sm text-emerald-400 font-semibold tracking-wide">
-                    AGENT SWARM TELEMETRY &amp; WORKFLOW TRACE
-                  </h3>
-                </div>
-
-                <div className="mt-6 space-y-5">
-                  <div className="rounded-xl bg-[#0d0e11] border border-white/10 p-4 font-mono text-xs text-slate-300 space-y-2">
-                    <p className="text-slate-500"># Incoming User Command / Event:</p>
-                    <p className="text-amber-400">
-                      &gt; &quot;Aj 5 kg cheeni aur 2 oil bottle sale hui, stock update karo&quot;
-                    </p>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3 text-xs">
-                      <span className="font-mono text-emerald-400 bg-emerald-950/80 px-2.5 py-1 rounded-md border border-emerald-500/30">
-                        Step 1 · Intent Router
-                      </span>
-                      <span className="text-slate-400">Classified domain: <strong className="text-white">Sales + Inventory</strong></span>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-xs">
-                      <span className="font-mono text-emerald-400 bg-emerald-950/80 px-2.5 py-1 rounded-md border border-emerald-500/30">
-                        Step 2 · Tool Execution
-                      </span>
-                      <span className="text-slate-400">Calling <code className="text-amber-300">create_sale()</code> and <code className="text-amber-300">update_inventory()</code></span>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-xs">
-                      <span className="font-mono text-emerald-400 bg-emerald-950/80 px-2.5 py-1 rounded-md border border-emerald-500/30">
-                        Step 3 · Human-in-Loop
-                      </span>
-                      <span className="text-slate-400">Generated PKR Structured Confirmation Card (Rs 1,680)</span>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-xs">
-                      <span className="font-mono text-emerald-400 bg-emerald-950/80 px-2.5 py-1 rounded-md border border-emerald-500/30">
-                        Step 4 · Atomic Commit
-                      </span>
-                      <span className="text-slate-400">Committed to Firestore transaction &amp; synced IndexedDB cache</span>
-                    </div>
-                  </div>
-
-                  {/* Simulated Live Agent Stream Box */}
-                  <div className="mt-6 rounded-2xl bg-gradient-to-r from-emerald-950/40 to-amber-950/30 border border-emerald-500/30 p-5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-emerald-400 flex items-center gap-2">
-                        <Terminal className="h-4 w-4" /> Autonomous Swarm Status
-                      </span>
-                      <span className="text-[11px] font-mono text-emerald-300 bg-emerald-900/50 px-2 py-0.5 rounded">
-                        100% Verified
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      All agents are continuously synchronizing inventory thresholds, calculating gross profits in PKR, and safeguarding against stockouts without manual register entries.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* Multi-Agent Swarm, System Flow SVG Graph, Generated AI Visuals & Use Cases */}
+        <AgentShowcaseSection
+          lang={lang}
+          dir={dir}
+          onStartClick={() => scrollToSection('auth-card', 'signup')}
+        />
 
         {/* SECTION 3: Paper White Band — Workflow + Single Accent Blush Peach Card */}
         <section

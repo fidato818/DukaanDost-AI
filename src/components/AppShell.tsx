@@ -31,6 +31,7 @@ import { CustomersUdhaarView } from './CustomersUdhaarView';
 import { DashboardView } from './DashboardView';
 import { InventoryView } from './InventoryView';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { NotificationCenter } from './NotificationCenter';
 import { OfflineBanner, PWAInstallButton } from './PWAInstallButton';
 import { PurchasesView } from './PurchasesView';
 import { ReportsView } from './ReportsView';
@@ -116,7 +117,7 @@ export const AppShell: React.FC = () => {
   const renderContent = () => {
     if (dataLoading && !profile) {
       return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+        <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#191b1f] p-10 text-center text-sm text-slate-600 dark:text-[#9aa0ab]">
           {t.shell.loadingWorkspace}
         </div>
       );
@@ -208,27 +209,29 @@ export const AppShell: React.FC = () => {
                         sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'
                       } gap-2.5 rounded-xl py-2.5 text-sm transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-emerald-700 cursor-pointer ${
                         active
-                          ? 'text-emerald-900 font-semibold'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                          ? 'text-emerald-900 dark:text-emerald-300 font-semibold'
+                          : 'text-slate-600 dark:text-[#9aa0ab] hover:bg-slate-50 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-[#f5f5f6] font-medium'
                       }`}
                     >
                       {active && (
                         <motion.span
                           layoutId="desktop-nav-active"
                           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-emerald-50 border border-emerald-200/70"
+                          className="absolute inset-0 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-500/30"
                         />
                       )}
                       <span className="relative z-10 flex items-center gap-3 min-w-0">
                         <Icon
                           className={`h-4 w-4 shrink-0 ${
-                            active ? 'text-emerald-800' : 'text-slate-400'
+                            active
+                              ? 'text-emerald-800 dark:text-emerald-400'
+                              : 'text-slate-400 dark:text-[#777b86]'
                           }`}
                         />
                         {!sidebarCollapsed && <span className="truncate">{navLabel}</span>}
                       </span>
                       {!sidebarCollapsed && quietCount && (
-                        <span className="relative z-10 text-xs font-medium text-amber-700 tabular-nums shrink-0">
+                        <span className="relative z-10 text-xs font-medium text-amber-700 dark:text-amber-400 tabular-nums shrink-0">
                           {quietCount}
                         </span>
                       )}
@@ -240,22 +243,22 @@ export const AppShell: React.FC = () => {
           })}
         </nav>
 
-        <div className="border-t border-slate-200 p-4">
+        <div className="border-t border-slate-200 dark:border-white/10 p-4">
           {sidebarCollapsed ? (
             <button
               type="button"
               onClick={() => selectTab('settings')}
               title={profile?.shopName || 'Shop Settings'}
-              className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-[#e5e5e7] hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
             >
               {(profile?.shopName || 'DD').slice(0, 2).toUpperCase()}
             </button>
           ) : (
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-slate-900 truncate">
+              <p className="text-xs font-semibold text-slate-900 dark:text-[#f5f5f6] truncate">
                 {profile?.shopName || 'Kiryana Store'}
               </p>
-              <p className="text-xs text-slate-500 truncate tabular-nums">
+              <p className="text-xs text-slate-500 dark:text-[#9aa0ab] truncate tabular-nums">
                 {profile?.city || 'Pakistan'} · {getPakistanDateKey()}
               </p>
             </div>
@@ -300,6 +303,7 @@ export const AppShell: React.FC = () => {
                 layoutPrefix="shell-lang"
               />
             </div>
+            <NotificationCenter />
             <button
               type="button"
               onClick={toggleTheme}
@@ -341,7 +345,7 @@ export const AppShell: React.FC = () => {
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
       <nav
         aria-label="Primary mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 h-16 border-t border-slate-200 bg-white/95 backdrop-blur-md"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 h-16 border-t border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#191b1f]/95 backdrop-blur-md"
       >
         {primaryMobileTabs.map((tabId) => {
           const item = NAV_ITEMS.find((n) => n.id === tabId)!;
@@ -354,7 +358,9 @@ export const AppShell: React.FC = () => {
               aria-current={active ? 'page' : undefined}
               onClick={() => selectTab(item.id)}
               className={`flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-emerald-700 cursor-pointer ${
-                active ? 'text-emerald-800 font-semibold' : 'text-slate-500'
+                active
+                  ? 'text-emerald-800 dark:text-emerald-400 font-semibold'
+                  : 'text-slate-500 dark:text-[#9aa0ab]'
               }`}
             >
               <Icon className="h-5 w-5" />
@@ -370,8 +376,8 @@ export const AppShell: React.FC = () => {
           aria-expanded={mobileMoreOpen}
           className={`flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-emerald-700 cursor-pointer ${
             !primaryMobileTabs.includes(activeTab)
-              ? 'text-emerald-800 font-semibold'
-              : 'text-slate-500'
+              ? 'text-emerald-800 dark:text-emerald-400 font-semibold'
+              : 'text-slate-500 dark:text-[#9aa0ab]'
           }`}
         >
           <Menu className="h-5 w-5" />
