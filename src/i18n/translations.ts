@@ -279,7 +279,7 @@ export const TRANSLATIONS: Record<LanguagePreference, TranslationBundle> = {
       passwordLabel: 'Password',
       passwordPlaceholder: 'Minimum 6 characters',
       forgotPassword: 'Forgot password?',
-      submitSignIn: 'Sign in with email',
+      submitSignIn: 'Sign in',
       submitCreateShop: 'Create shop account',
       submitReset: 'Send password reset link',
       submitting: 'Please wait...',
@@ -303,7 +303,8 @@ export const TRANSLATIONS: Record<LanguagePreference, TranslationBundle> = {
       darkMode: 'Dark mode',
       backToTop: 'Back to top',
       copyright: '© 2026 DukaanDost AI · Built for Pakistani Kiryana Retailers',
-      poweredBy: 'Urdu · Roman Urdu · English · Powered by Gemini & Firebase',
+      // poweredBy: 'Urdu · Roman Urdu · English · Powered by Gemini & Firebase',
+      poweredBy: "Urdu · Roman Urdu · English · Powered by Million's One",
     },
     shell: {
       navLabels: {

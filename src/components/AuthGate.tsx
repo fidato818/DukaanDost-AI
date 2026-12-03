@@ -1400,14 +1400,14 @@ export const AuthGate: React.FC = () => {
                       </div>
                     </form>
 
-                    <div className="my-5 flex items-center gap-3">
+                    {/* <div className="my-5 flex items-center gap-3">
                       <div className="h-px flex-1 bg-[#ececec] dark:bg-white/10" />
                       <span className="text-[12px] text-[#979799]">{t.auth.or}</span>
                       <div className="h-px flex-1 bg-[#ececec] dark:bg-white/10" />
-                    </div>
+                    </div> */}
 
                     {/* Ghost Pill Google Sign-In */}
-                    <motion.button
+                    {/* <motion.button
                       type="button"
                       whileHover={{ y: -1 }}
                       whileTap={{ scale: 0.985 }}
@@ -1438,7 +1438,7 @@ export const AuthGate: React.FC = () => {
                         />
                       </svg>
                       {t.auth.continueGoogle}
-                    </motion.button>
+                    </motion.button> */}
                   </motion.div>
                 )}
               </AnimatePresence>
