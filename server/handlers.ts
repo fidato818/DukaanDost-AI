@@ -1,6 +1,3 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import {
   getApp as getAdminApp,
   getApps as getAdminApps,
@@ -10,63 +7,21 @@ import {
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { GoogleGenAI } from '@google/genai';
 import { runDukaanDostAgent } from './agentEngine.ts';
+import {
+  getGeminiApiKey,
+  handleHealthCheck,
+  resolveFirebaseProjectId,
+  type ApiResult,
+} from './healthHandler.ts';
 import type { ChatHistoryTurn, ShopSnapshotForAgent } from '../src/types/domain.ts';
 
-function resolveRuntimeDir(): string {
-  try {
-    if (typeof __dirname === 'string' && __dirname) {
-      return __dirname;
-    }
-  } catch {
-    // Ignore in ESM environments without __dirname
-  }
-  try {
-    if (typeof import.meta !== 'undefined' && typeof import.meta.url === 'string' && import.meta.url) {
-      return path.dirname(fileURLToPath(import.meta.url));
-    }
-  } catch {
-    // Ignore if import.meta.url is unavailable in CJS bundles
-  }
-  return process.cwd();
-}
-
-function resolveFirebaseProjectId(): string {
-  const envProjectId =
-    process.env.FIREBASE_PROJECT_ID ||
-    process.env.VITE_FIREBASE_PROJECT_ID ||
-    process.env.GOOGLE_CLOUD_PROJECT;
-  if (envProjectId) return envProjectId;
-
-  const runtimeDir = resolveRuntimeDir();
-  const candidatePaths = [
-    path.resolve(process.cwd(), 'firebase-applet-config.json'),
-    path.resolve(runtimeDir, '..', 'firebase-applet-config.json'),
-    path.resolve(runtimeDir, 'firebase-applet-config.json'),
-  ];
-
-  for (const configPath of candidatePaths) {
-    try {
-      if (fs.existsSync(configPath)) {
-        const raw = JSON.parse(fs.readFileSync(configPath, 'utf-8')) as { projectId?: string };
-        if (raw.projectId) return raw.projectId;
-      }
-    } catch (err) {
-      console.error('Failed to parse firebase-applet-config.json:', err);
-    }
-  }
-
-  return 'contract-guard-ai-515510';
-}
+export { getGeminiApiKey, handleHealthCheck, resolveFirebaseProjectId, type ApiResult };
 
 function getFirebaseAdminApp(): AdminApp {
   if (getAdminApps().length > 0) {
     return getAdminApp();
   }
   return initializeAdminApp({ projectId: resolveFirebaseProjectId() });
-}
-
-export function getGeminiApiKey(): string {
-  return (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
 }
 
 export function getGeminiClient(): GoogleGenAI {
@@ -98,11 +53,6 @@ function formatServerError(err: unknown, fallback: string): string {
     if (msg) return msg;
   }
   return fallback;
-}
-
-export interface ApiResult {
-  status: number;
-  body: Record<string, unknown>;
 }
 
 export interface VerifiedUser {
@@ -162,19 +112,6 @@ export async function verifyBearerAuth(
       },
     };
   }
-}
-
-export function handleHealthCheck(): ApiResult {
-  return {
-    status: 200,
-    body: {
-      status: 'ok',
-      service: 'dukaandost-ai',
-      geminiConfigured: Boolean(getGeminiApiKey()),
-      firebaseProjectId: resolveFirebaseProjectId(),
-      timestamp: new Date().toISOString(),
-    },
-  };
 }
 
 export async function handleTranscribeRequest(

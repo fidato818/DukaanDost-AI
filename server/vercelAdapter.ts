@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import type { ApiResult } from './handlers.ts';
+import type { ApiResult } from './healthHandler.ts';
 
 export interface VercelLikeRequest extends IncomingMessage {
   body?: unknown;
