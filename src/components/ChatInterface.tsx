@@ -212,6 +212,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       setSpeakingMsgId(null);
     }
   };
+  // console.log(process.env);
+ 
 
   return (
     <div className="flex h-[calc(100vh-8.5rem)] md:h-[calc(100vh-5.5rem)] flex-col rounded-2xl border border-slate-200 bg-white overflow-hidden">
