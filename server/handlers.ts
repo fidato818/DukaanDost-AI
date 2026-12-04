@@ -1,12 +1,6 @@
-import {
-  getApp as getAdminApp,
-  getApps as getAdminApps,
-  initializeApp as initializeAdminApp,
-  type App as AdminApp,
-} from 'firebase-admin/app';
-import { getAuth as getAdminAuth } from 'firebase-admin/auth';
-import { GoogleGenAI } from '@google/genai';
+import type { GoogleGenAI } from '@google/genai';
 import { runDukaanDostAgent } from './agentEngine.ts';
+import { verifyFirebaseIdToken } from './firebaseTokenVerifier.ts';
 import {
   getGeminiApiKey,
   handleHealthCheck,
@@ -17,21 +11,15 @@ import type { ChatHistoryTurn, ShopSnapshotForAgent } from '../src/types/domain.
 
 export { getGeminiApiKey, handleHealthCheck, resolveFirebaseProjectId, type ApiResult };
 
-function getFirebaseAdminApp(): AdminApp {
-  if (getAdminApps().length > 0) {
-    return getAdminApp();
-  }
-  return initializeAdminApp({ projectId: resolveFirebaseProjectId() });
-}
-
-export function getGeminiClient(): GoogleGenAI {
+export async function getGeminiClient(): Promise<GoogleGenAI> {
   const apiKey = getGeminiApiKey();
   if (!apiKey) {
     throw new Error(
       'GEMINI_API_KEY is not configured on the server. Set GEMINI_API_KEY in your environment variables and redeploy.'
     );
   }
-  return new GoogleGenAI({
+  const { GoogleGenAI: GoogleGenAICtor } = await import('@google/genai');
+  return new GoogleGenAICtor({
     apiKey,
     httpOptions: {
       headers: {
@@ -87,8 +75,7 @@ export async function verifyBearerAuth(
   }
 
   try {
-    const adminApp = getFirebaseAdminApp();
-    const decoded = await getAdminAuth(adminApp).verifyIdToken(token);
+    const decoded = await verifyFirebaseIdToken(token, resolveFirebaseProjectId());
     if (!decoded.email_verified) {
       return {
         error: {
@@ -100,7 +87,7 @@ export async function verifyBearerAuth(
     return {
       user: {
         uid: decoded.uid,
-        email: decoded.email || '',
+        email: decoded.email,
       },
     };
   } catch (err) {
@@ -140,7 +127,7 @@ export async function handleTranscribeRequest(
         ? mimeType.split(';')[0]
         : 'audio/webm';
 
-    const ai = getGeminiClient();
+    const ai = await getGeminiClient();
     const response = await ai.models.generateContent({
       model: 'gemini-3.5-transcribe',
       contents: {
@@ -180,7 +167,7 @@ export async function handleTtsRequest(
     }
 
     const cleanText = text.slice(0, 600);
-    const ai = getGeminiClient();
+    const ai = await getGeminiClient();
     const response = await ai.models.generateContent({
       model: 'gemini-3.8-flash-lite-tts',
       contents: [
@@ -270,7 +257,7 @@ export async function handleAgentChatRequest(
       };
     }
 
-    const ai = getGeminiClient();
+    const ai = await getGeminiClient();
     const payload = await runDukaanDostAgent({
       ai,
       message: message || '',

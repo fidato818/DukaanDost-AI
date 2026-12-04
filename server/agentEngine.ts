@@ -1,6 +1,12 @@
 import crypto from 'crypto';
-import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
-import type { Chat, Content, FunctionDeclaration, Part } from '@google/genai';
+import type {
+  Chat,
+  Content,
+  FunctionDeclaration,
+  GoogleGenAI,
+  Part,
+  Type as GenAIType,
+} from '@google/genai';
 import {
   buildDukaanDostSystemPrompt,
   detectResponseLanguage,
@@ -72,7 +78,10 @@ function matchCustomer(customers: Customer[], query: string): Customer | undefin
   );
 }
 
-const agentFunctionDeclarations: FunctionDeclaration[] = [
+function buildAgentFunctionDeclarations(
+  Type: typeof GenAIType
+): FunctionDeclaration[] {
+  return [
   {
     name: 'get_product_stock',
     description:
@@ -329,11 +338,24 @@ const agentFunctionDeclarations: FunctionDeclaration[] = [
       },
     },
   },
-];
+  ];
+}
 
-const DECLARATION_BY_NAME = new Map<AgentToolName, FunctionDeclaration>(
-  agentFunctionDeclarations.map((d) => [d.name as AgentToolName, d])
-);
+const ALL_TOOL_NAMES: AgentToolName[] = [
+  'get_product_stock',
+  'get_low_stock_products',
+  'get_customer_balance',
+  'get_daily_sales',
+  'generate_business_summary',
+  'create_sale',
+  'record_purchase',
+  'update_inventory',
+  'create_customer',
+  'record_customer_credit',
+  'record_credit_repayment',
+  'create_purchase_order',
+  'create_daily_closing',
+];
 
 const TOOLS_BY_DOMAIN: Record<AgentIntentDomain, AgentToolName[]> = {
   sales: [
@@ -371,7 +393,7 @@ const TOOLS_BY_DOMAIN: Record<AgentIntentDomain, AgentToolName[]> = {
     'get_customer_balance',
     'create_daily_closing',
   ],
-  general: agentFunctionDeclarations.map((d) => d.name as AgentToolName),
+  general: ALL_TOOL_NAMES,
 };
 
 const INTENT_PATTERNS: Array<{ domain: AgentIntentDomain; patterns: RegExp[] }> = [
@@ -1210,12 +1232,13 @@ export function buildGeminiChatHistory(history?: ChatHistoryTurn[]): Content[] {
   return sanitized;
 }
 
-export function initializeAgentChatSession(params: {
+export async function initializeAgentChatSession(params: {
   ai: GoogleGenAI;
   systemInstruction: string;
   activeDeclarations: FunctionDeclaration[];
   history?: ChatHistoryTurn[];
-}): Chat {
+}): Promise<Chat> {
+  const { ThinkingLevel } = await import('@google/genai');
   const geminiHistory = buildGeminiChatHistory(params.history);
   return params.ai.chats.create({
     model: 'gemini-4-hydrogen',
@@ -1239,6 +1262,11 @@ export async function runDukaanDostAgent(params: {
   const { ai, message, imageBase64, imageMimeType, history, shopContext } = params;
   const todayKey = getPakistanDateKey();
 
+  const { Type } = await import('@google/genai');
+  const declarationByName = new Map<AgentToolName, FunctionDeclaration>(
+    buildAgentFunctionDeclarations(Type).map((d) => [d.name as AgentToolName, d])
+  );
+
   const routing = classifyAndRouteIntent({
     message,
     hasImage: Boolean(imageBase64),
@@ -1246,7 +1274,7 @@ export async function runDukaanDostAgent(params: {
   });
 
   const activeDeclarations = routing.toolNames
-    .map((name) => DECLARATION_BY_NAME.get(name))
+    .map((name) => declarationByName.get(name))
     .filter((d): d is FunctionDeclaration => Boolean(d));
 
   const detectedTurnLanguage = detectResponseLanguage(
@@ -1262,7 +1290,7 @@ export async function runDukaanDostAgent(params: {
     detectedTurnLanguage,
   });
 
-  const chat = initializeAgentChatSession({
+  const chat = await initializeAgentChatSession({
     ai,
     systemInstruction,
     activeDeclarations,
