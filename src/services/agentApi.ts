@@ -43,7 +43,13 @@ async function parseApiJson<T>(res: Response, endpointLabel: string): Promise<T 
         'AI request timed out on the server. Please retry with a shorter prompt or smaller image.'
       );
     }
-    throw new Error(`${endpointLabel} failed (HTTP ${res.status}).`);
+    const snippet =
+      rawText && !rawText.trim().startsWith('<') ? rawText.trim().slice(0, 180) : '';
+    throw new Error(
+      snippet
+        ? `${endpointLabel} failed (HTTP ${res.status}): ${snippet}`
+        : `${endpointLabel} failed (HTTP ${res.status}).`
+    );
   }
 
   if (!parsed) {

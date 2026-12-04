@@ -5,14 +5,30 @@ import {
   getApp as getAdminApp,
   getApps as getAdminApps,
   initializeApp as initializeAdminApp,
+  type App as AdminApp,
 } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { GoogleGenAI } from '@google/genai';
 import { runDukaanDostAgent } from './agentEngine.ts';
 import type { ChatHistoryTurn, ShopSnapshotForAgent } from '../src/types/domain.ts';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+function resolveRuntimeDir(): string {
+  try {
+    if (typeof __dirname === 'string' && __dirname) {
+      return __dirname;
+    }
+  } catch {
+    // Ignore in ESM environments without __dirname
+  }
+  try {
+    if (typeof import.meta !== 'undefined' && typeof import.meta.url === 'string' && import.meta.url) {
+      return path.dirname(fileURLToPath(import.meta.url));
+    }
+  } catch {
+    // Ignore if import.meta.url is unavailable in CJS bundles
+  }
+  return process.cwd();
+}
 
 function resolveFirebaseProjectId(): string {
   const envProjectId =
@@ -21,31 +37,33 @@ function resolveFirebaseProjectId(): string {
     process.env.GOOGLE_CLOUD_PROJECT;
   if (envProjectId) return envProjectId;
 
+  const runtimeDir = resolveRuntimeDir();
   const candidatePaths = [
     path.resolve(process.cwd(), 'firebase-applet-config.json'),
-    path.resolve(__dirname, '..', 'firebase-applet-config.json'),
-    path.resolve(__dirname, 'firebase-applet-config.json'),
+    path.resolve(runtimeDir, '..', 'firebase-applet-config.json'),
+    path.resolve(runtimeDir, 'firebase-applet-config.json'),
   ];
 
   for (const configPath of candidatePaths) {
-    if (fs.existsSync(configPath)) {
-      try {
+    try {
+      if (fs.existsSync(configPath)) {
         const raw = JSON.parse(fs.readFileSync(configPath, 'utf-8')) as { projectId?: string };
         if (raw.projectId) return raw.projectId;
-      } catch (err) {
-        console.error('Failed to parse firebase-applet-config.json:', err);
       }
+    } catch (err) {
+      console.error('Failed to parse firebase-applet-config.json:', err);
     }
   }
 
   return 'contract-guard-ai-515510';
 }
 
-const firebaseProjectId = resolveFirebaseProjectId();
-
-const adminApp = getAdminApps().length
-  ? getAdminApp()
-  : initializeAdminApp({ projectId: firebaseProjectId });
+function getFirebaseAdminApp(): AdminApp {
+  if (getAdminApps().length > 0) {
+    return getAdminApp();
+  }
+  return initializeAdminApp({ projectId: resolveFirebaseProjectId() });
+}
 
 export function getGeminiApiKey(): string {
   return (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
@@ -66,6 +84,20 @@ export function getGeminiClient(): GoogleGenAI {
       },
     },
   });
+}
+
+function formatServerError(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message.trim()) {
+    return err.message.trim();
+  }
+  if (typeof err === 'string' && err.trim()) {
+    return err.trim();
+  }
+  if (err && typeof err === 'object' && 'message' in err) {
+    const msg = String((err as { message?: unknown }).message || '').trim();
+    if (msg) return msg;
+  }
+  return fallback;
 }
 
 export interface ApiResult {
@@ -105,6 +137,7 @@ export async function verifyBearerAuth(
   }
 
   try {
+    const adminApp = getFirebaseAdminApp();
     const decoded = await getAdminAuth(adminApp).verifyIdToken(token);
     if (!decoded.email_verified) {
       return {
@@ -138,7 +171,7 @@ export function handleHealthCheck(): ApiResult {
       status: 'ok',
       service: 'dukaandost-ai',
       geminiConfigured: Boolean(getGeminiApiKey()),
-      firebaseProjectId,
+      firebaseProjectId: resolveFirebaseProjectId(),
       timestamp: new Date().toISOString(),
     },
   };
@@ -189,8 +222,10 @@ export async function handleTranscribeRequest(
     };
   } catch (err) {
     console.error('Transcription error:', err);
-    const message = err instanceof Error ? err.message : 'Failed to transcribe audio.';
-    return { status: 500, body: { error: message } };
+    return {
+      status: 500,
+      body: { error: formatServerError(err, 'Failed to transcribe audio.') },
+    };
   }
 }
 
@@ -246,8 +281,10 @@ export async function handleTtsRequest(
     };
   } catch (err) {
     console.error('TTS error:', err);
-    const message = err instanceof Error ? err.message : 'Speech synthesis failed.';
-    return { status: 500, body: { error: message } };
+    return {
+      status: 500,
+      body: { error: formatServerError(err, 'Speech synthesis failed.') },
+    };
   }
 }
 
@@ -312,7 +349,9 @@ export async function handleAgentChatRequest(
     };
   } catch (err) {
     console.error('Agent chat error:', err);
-    const message = err instanceof Error ? err.message : 'Agent processing failed.';
-    return { status: 500, body: { error: message } };
+    return {
+      status: 500,
+      body: { error: formatServerError(err, 'Agent processing failed.') },
+    };
   }
 }
