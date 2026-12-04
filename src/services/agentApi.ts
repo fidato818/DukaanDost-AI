@@ -13,6 +13,48 @@ async function getIdTokenOrThrow(): Promise<string> {
   return user.getIdToken();
 }
 
+async function parseApiJson<T>(res: Response, endpointLabel: string): Promise<T & { error?: string }> {
+  const rawText = await res.text();
+  let parsed: (T & { error?: string }) | null = null;
+  if (rawText) {
+    try {
+      parsed = JSON.parse(rawText) as T & { error?: string };
+    } catch {
+      parsed = null;
+    }
+  }
+
+  if (!res.ok) {
+    if (parsed?.error) {
+      throw new Error(parsed.error);
+    }
+    if (res.status === 404) {
+      throw new Error(
+        `${endpointLabel} endpoint not found (404). Make sure /api routes are deployed and GEMINI_API_KEY is configured.`
+      );
+    }
+    if (res.status === 413) {
+      throw new Error(
+        'Uploaded invoice image or voice clip is too large for the server limit. Please try a smaller file.'
+      );
+    }
+    if (res.status === 504) {
+      throw new Error(
+        'AI request timed out on the server. Please retry with a shorter prompt or smaller image.'
+      );
+    }
+    throw new Error(`${endpointLabel} failed (HTTP ${res.status}).`);
+  }
+
+  if (!parsed) {
+    throw new Error(
+      `${endpointLabel} returned an unexpected non-JSON response. Check server deployment and GEMINI_API_KEY.`
+    );
+  }
+
+  return parsed;
+}
+
 export async function sendAgentChatRequest(params: {
   message: string;
   imageBase64?: string;
@@ -29,11 +71,7 @@ export async function sendAgentChatRequest(params: {
     },
     body: JSON.stringify(params),
   });
-  const data = (await res.json()) as AgentChatResponse & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || 'Agent request failed.');
-  }
-  return data;
+  return parseApiJson<AgentChatResponse>(res, 'AI Agent');
 }
 
 export async function transcribeShopAudio(
@@ -49,10 +87,7 @@ export async function transcribeShopAudio(
     },
     body: JSON.stringify({ audioBase64, mimeType }),
   });
-  const data = (await res.json()) as { transcript?: string; error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || 'Audio transcription failed.');
-  }
+  const data = await parseApiJson<{ transcript?: string }>(res, 'Audio transcription');
   return data.transcript || '';
 }
 
@@ -66,9 +101,12 @@ export async function synthesizeAgentSpeech(text: string): Promise<string> {
     },
     body: JSON.stringify({ text }),
   });
-  const data = (await res.json()) as { audioBase64?: string; mimeType?: string; error?: string };
-  if (!res.ok || !data.audioBase64) {
-    throw new Error(data.error || 'Speech generation failed.');
+  const data = await parseApiJson<{ audioBase64?: string; mimeType?: string }>(
+    res,
+    'Speech generation'
+  );
+  if (!data.audioBase64) {
+    throw new Error('Speech generation returned empty audio.');
   }
   return `data:${data.mimeType || 'audio/wav'};base64,${data.audioBase64}`;
 }

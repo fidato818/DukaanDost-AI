@@ -99,14 +99,59 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     }
     const reader = new FileReader();
     reader.onload = () => {
-      const dataUrl = String(reader.result || '');
-      const base64 = dataUrl.split(',')[1] || '';
-      setAttachedImage({
-        base64,
-        mimeType: file.type,
-        previewUrl: dataUrl,
-        label: file.name,
-      });
+      const originalDataUrl = String(reader.result || '');
+      // Keep small images untouched; compress large smartphone photos so Vercel serverless stays under 4.5MB
+      if (file.size <= 1_400_000) {
+        const base64 = originalDataUrl.split(',')[1] || '';
+        setAttachedImage({
+          base64,
+          mimeType: file.type,
+          previewUrl: originalDataUrl,
+          label: file.name,
+        });
+        return;
+      }
+
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1600;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          const base64 = originalDataUrl.split(',')[1] || '';
+          setAttachedImage({
+            base64,
+            mimeType: file.type,
+            previewUrl: originalDataUrl,
+            label: file.name,
+          });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressedUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const compressedBase64 = compressedUrl.split(',')[1] || '';
+        setAttachedImage({
+          base64: compressedBase64,
+          mimeType: 'image/jpeg',
+          previewUrl: compressedUrl,
+          label: file.name,
+        });
+      };
+      img.onerror = () => {
+        const base64 = originalDataUrl.split(',')[1] || '';
+        setAttachedImage({
+          base64,
+          mimeType: file.type,
+          previewUrl: originalDataUrl,
+          label: file.name,
+        });
+      };
+      img.src = originalDataUrl;
     };
     reader.readAsDataURL(file);
     e.target.value = '';
